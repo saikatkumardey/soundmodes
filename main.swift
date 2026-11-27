@@ -162,7 +162,7 @@ func audioApps() -> [AudioApp] {
         let bundle = ((try? prop(o, kAudioProcessPropertyBundleID, "" as CFString)) ?? "" as CFString) as String
         let playing: UInt32 = (try? prop(o, kAudioProcessPropertyIsRunningOutput, UInt32(0))) ?? 0
         // ponytail: name-based grouping ("Google Chrome Helper" -> "Google Chrome"); responsible-PID lookup if it misgroups.
-        guard bundle != "local.soundmodes" else { continue }
+        guard bundle != Bundle.main.bundleIdentifier else { continue }
         let parent = bundle.range(of: ".helper", options: .caseInsensitive).map { String(bundle[..<$0.lowerBound]) }
         var name = NSRunningApplication(processIdentifier: pid)?.localizedName
             ?? parent.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.localizedName }
