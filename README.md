@@ -1,0 +1,61 @@
+# SoundModes
+
+A free, open-source menu-bar app that makes everything your Mac plays sound better. Pick a mode and all system audio goes through it.
+
+| Mode | What it does |
+|---|---|
+| Voice / Dialogue | Clearer speech, less rumble, centered voices lifted |
+| Cinema | Full range with a bit of bass and width, dialogue kept on top |
+| Night | Whispers up, explosions down, less bass for the neighbours |
+| Music, Ambient Music | Balanced everyday EQ, wider image, a touch of hall |
+| Gaming | Footsteps and positional cues up, rumble down |
+| Bass Boost | More low end, with sub-bass the speakers can't play filtered out |
+| Clarity | More detail without changing the character |
+| Tinnitus / Sensitive | Takes the sharp 2–8 kHz range down, warms the bass, tames sudden peaks |
+
+Every mode is level-matched to Off, so switching changes the sound, not the volume.
+
+Also included:
+
+- **Strength.** Scale any mode from subtle to strong.
+- **Per-app volume.** Turn one app down without touching the rest.
+- **3D Surround** for headphones.
+- **Boost.** Up to +12 dB, capped at +6 dB on built-in speakers to protect them.
+- **Voice Isolation (experimental).** An AI model ([DeepFilterNet](https://github.com/Rikorose/DeepFilterNet)) keeps voices and removes music and noise in real time. It is an optional 12 MB download from the menu.
+
+Requires macOS 14.2 or later on Apple silicon.
+
+## Install
+
+1. Download `SoundModes-x.y.z.dmg` from [Releases](https://github.com/saikatkumardey/soundmodes/releases) and drag SoundModes to Applications.
+2. Open it. macOS blocks the first launch because the app isn't notarized by Apple yet.
+3. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to SoundModes.
+4. Allow **system audio recording** when asked. SoundModes needs this to process your audio.
+
+## Privacy
+
+Audio is processed on your Mac and never leaves it. The only network request is the optional Voice Isolation download, which comes from this repo's releases and is checked against a pinned SHA-256 before it is loaded.
+
+## Build from source
+
+Needs only the Xcode Command Line Tools.
+
+```sh
+./build.sh        # builds SoundModes.app
+./check.sh        # every mode must play within 0.5 dB of Off
+./dmg.sh          # optional: SoundModes-$VERSION.dmg
+```
+
+Voice Isolation needs Rust and a DeepFilterNet checkout next to this folder:
+
+```sh
+git clone https://github.com/Rikorose/DeepFilterNet.git ../DeepFilterNet
+./voicepack.sh --install   # builds VoicePack.zip, pins its hash, installs it locally
+./build.sh
+```
+
+Releases are built by CI. Pushing a tag like `v0.2.0` builds the app and its voice pack together and publishes both.
+
+## License
+
+MIT. Voice Isolation uses DeepFilterNet, licensed MIT/Apache-2.0.
