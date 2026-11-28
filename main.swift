@@ -596,6 +596,17 @@ final class Pipeline {
 
 // MARK: - App
 
+// TCCAccessPreflight is private: 0 granted, 1 denied, 2 not asked yet (macOS prompts on first tap).
+// ponytail: if Apple removes it we return false and the banner just never shows.
+func audioCaptureDenied() -> Bool {
+    typealias Preflight = @convention(c) (CFString, CFDictionary?) -> Int
+    guard let h = dlopen("/System/Library/PrivateFrameworks/TCC.framework/Versions/A/TCC", RTLD_NOW),
+          let s = dlsym(h, "TCCAccessPreflight") else { return false }
+    return unsafeBitCast(s, to: Preflight.self)("kTCCServiceAudioCapture" as CFString, nil) == 1
+}
+
+let audioPrivacyURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!
+
 final class Model: ObservableObject {
     @Published var mode: Mode = .off
     @Published var boost: Int = UserDefaults.standard.integer(forKey: "boost")   // dB
@@ -606,6 +617,7 @@ final class Model: ObservableObject {
     @Published var appVolumes = UserDefaults.standard.dictionary(forKey: "appVolumes") as? [String: Double] ?? [:]
     @Published var strength: Double = UserDefaults.standard.object(forKey: "strength") as? Double ?? 1   // 0...1.5
     @Published var error: String?
+    @Published var audioDenied = false
     private let pipeline = Pipeline()
 
     init() {
@@ -636,6 +648,9 @@ final class Model: ObservableObject {
         error = nil
         UserDefaults.standard.set(m.rawValue, forKey: "mode")
         guard m != .off || boost > 0 || surround || voiceIsolation || !appVolumes.isEmpty else { pipeline.stop(); return }
+        // Denied: don't tap at all. A tap without permission is silent and mutes everything.
+        audioDenied = audioCaptureDenied()
+        if audioDenied { pipeline.stop(); return }
         applyCurrent()
         pipeline.setBoost(Float(boost))                       // live parameter change, no dropout
         guard restart || !pipeline.running else { return }
@@ -648,6 +663,11 @@ final class Model: ObservableObject {
         do { try pipeline.start() } catch {
             pipeline.stop(); mode = .off; self.error = error.localizedDescription
         }
+    }
+
+    /// Called whenever the panel opens, so granting access in Settings takes effect without a relaunch.
+    func recheckAudioAccess() {
+        if audioDenied && !audioCaptureDenied() { set(mode, restart: true) }
     }
 
     var launchAtLogin: Bool {
@@ -810,7 +830,22 @@ struct Panel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("SoundModes").font(.headline)
+            HStack {
+                Text("SoundModes").font(.headline)
+                Spacer()
+                Button("Quit") { model.quit() }.keyboardShortcut("q").help("Quit SoundModes (⌘Q)")
+            }
+
+            if model.audioDenied {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("SoundModes needs permission to process your Mac's audio. Turn on SoundModes under System Audio Recording.")
+                        .font(.caption).fixedSize(horizontal: false, vertical: true)
+                    Button("Open System Settings") { NSWorkspace.shared.open(audioPrivacyURL) }
+                        .buttonStyle(.borderedProminent)
+                }
+                .padding(10)
+                .background(.orange.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
+            }
 
             Picker("Mode", selection: Binding(get: { model.mode }, set: { model.set($0) })) {
                 ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
@@ -896,14 +931,14 @@ struct Panel: View {
             HStack {
                 Toggle("Launch at Login", isOn: Binding(get: { model.launchAtLogin }, set: { model.launchAtLogin = $0 }))
                     .toggleStyle(.checkbox)
-                Spacer()
-                Button("Quit") { model.quit() }.keyboardShortcut("q")
             }
         }
         .padding(14)
         .frame(width: 320)
-        .onAppear { model.refreshApps() }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in model.refreshApps() }
+        .onAppear { model.refreshApps(); model.recheckAudioAccess() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            model.refreshApps(); model.recheckAudioAccess()
+        }
     }
 }
 

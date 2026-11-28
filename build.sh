@@ -4,7 +4,8 @@ set -e
 cd "$(dirname "$0")"
 APP=SoundModes.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp AppIcon.icns "$APP/Contents/Resources/"
 # Voice isolation is an optional download built separately by voicepack.sh.
 swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos14.2 \
   main.swift -o "$APP/Contents/MacOS/SoundModes"
@@ -15,6 +16,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleIdentifier</key><string>io.github.saikatkumardey.soundmodes</string>
   <key>CFBundleName</key><string>SoundModes</string>
   <key>CFBundleExecutable</key><string>SoundModes</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION:-0.1}</string>
   <key>LSMinimumSystemVersion</key><string>14.2</string>

@@ -21,7 +21,7 @@ jobs:
       - run: ./voicepack.sh
       - run: ./build.sh
       - run: ./check.sh
-      - run: ./dmg.sh
-      - run: gh release create "$GITHUB_REF_NAME" "SoundModes-$VERSION.dmg" VoicePack.zip --generate-notes
+      - run: ./package.sh
+      - run: gh release create "$GITHUB_REF_NAME" "SoundModes-$VERSION.zip" "SoundModes-$VERSION.dmg" VoicePack.zip --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

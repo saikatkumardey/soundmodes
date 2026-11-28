@@ -27,10 +27,14 @@ Requires macOS 14.2 or later on Apple silicon.
 
 ## Install
 
-1. Download `SoundModes-x.y.z.dmg` from [Releases](https://github.com/saikatkumardey/soundmodes/releases) and drag SoundModes to Applications.
+1. Download `SoundModes-x.y.z.zip` from [Releases](https://github.com/saikatkumardey/soundmodes/releases). Safari unzips it for you. Drag **SoundModes** into **Applications**.
 2. Open it. macOS blocks the first launch because the app isn't notarized by Apple yet.
 3. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to SoundModes.
 4. Allow **system audio recording** when asked. SoundModes needs this to process your audio.
+
+Prefer a disk image? `SoundModes-x.y.z.dmg` works too, but macOS blocks the `.dmg` itself first, so you do the **Open Anyway** step twice: once for the disk image, once for the app.
+
+Run it from Applications, not Downloads, or Launch at Login may not stick.
 
 ## Privacy
 
@@ -43,7 +47,7 @@ Needs only the Xcode Command Line Tools.
 ```sh
 ./build.sh        # builds SoundModes.app
 ./check.sh        # every mode must play within 0.5 dB of Off
-./dmg.sh          # optional: SoundModes-$VERSION.dmg
+./package.sh      # optional: SoundModes-$VERSION.zip and .dmg
 ```
 
 Voice Isolation needs Rust and a DeepFilterNet checkout next to this folder:
