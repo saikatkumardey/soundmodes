@@ -2,6 +2,8 @@
 
 A free, open-source menu-bar app that makes everything your Mac plays sound better. Pick a mode and all system audio goes through it.
 
+<p align="center"><img src="docs/screenshot.png" width="440" alt="The SoundModes menu with Cinema selected, 3D Surround on, Boost +3, and per-app volume for Music, Safari and zoom.us"></p>
+
 | Mode | What it does |
 |---|---|
 | Voice / Dialogue | Clearer speech, less rumble, centered voices lifted |

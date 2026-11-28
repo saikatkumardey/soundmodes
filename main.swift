@@ -790,6 +790,9 @@ struct SoundModesApp: App {
         if let i = CommandLine.arguments.firstIndex(of: "--voice-test") {   // --voice-test speech.wav outdir
             SoundModesApp.voiceTest(CommandLine.arguments[i + 1], CommandLine.arguments[i + 2]); exit(0)
         }
+        if let i = CommandLine.arguments.firstIndex(of: "--screenshot") {   // --screenshot out.png: README image
+            SoundModesApp.screenshot(CommandLine.arguments[i + 1]); exit(0)
+        }
         if CommandLine.arguments.contains("--apps") {   // debug: what the App Volume list sees
             for a in audioApps() { print(a.playing ? "▶︎" : " ", a.name, a.objs) }
             exit(0)
@@ -920,7 +923,7 @@ struct Panel: View {
                 HStack {
                     Text(app.name).lineLimit(1).truncationMode(.tail).frame(width: 90, alignment: .leading)
                     Slider(value: Binding(get: { v ?? 1 }, set: { model.setAppVolume(app.name, $0) }), in: 0...1, step: 0.05)
-                    Text("\(Int((v ?? 1) * 100))%").monospacedDigit().frame(width: 36, alignment: .trailing)
+                    Text("\(Int((v ?? 1) * 100))%").monospacedDigit().frame(width: 44, alignment: .trailing)
                     Button { model.resetAppVolume(app.name) } label: { Image(systemName: "arrow.uturn.backward") }
                         .buttonStyle(.borderless).help("Reset").opacity(v == nil ? 0 : 1).disabled(v == nil)
                 }
@@ -947,6 +950,48 @@ struct Panel: View {
 extension SoundModesApp {
     /// Runs speech alone, synthetic music alone, and both mixed at equal loudness through the isolator.
     /// Good result: speech level barely changes, music drops a lot. Writes mix.wav / mix_voice.wav to `outDir`.
+    /// Renders the real panel offscreen in a demo state (no audio is tapped) on a gradient, for the README.
+    @MainActor static func screenshot(_ path: String) {
+        let m = Model()
+        m.mode = .cinema; m.surround = true; m.boost = 3; m.appVolumes = [:]
+        let view = NSHostingView(rootView: Panel(model: m).background(Color(nsColor: .windowBackgroundColor)))
+        view.appearance = NSAppearance(named: .darkAqua)
+        // ponytail: controls render grey (inactive window); the accent needs an active app, which a CLI can't become.
+        // Never spin the run loop here: Model.init's queued auto-start would tap real audio.
+        let win = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+        win.contentView = view
+        view.layoutSubtreeIfNeeded()   // fires the panel's onAppear (which reloads real apps) before we set demo ones
+        m.apps = ["Music", "Safari", "zoom.us"].map { AudioApp(name: $0, playing: true) }
+        view.layoutSubtreeIfNeeded()
+        win.setContentSize(view.fittingSize)
+        view.layoutSubtreeIfNeeded()
+        let panel = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+        view.cacheDisplay(in: view.bounds, to: panel)
+
+        let pad: CGFloat = 90, size = NSSize(width: view.bounds.width + 2 * pad, height: view.bounds.height + 2 * pad)
+        let out = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+                                   bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                   colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        out.size = size
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: out)
+        NSGradient(colors: [NSColor(red: 0.98, green: 0.42, blue: 0.36, alpha: 1),
+                            NSColor(red: 0.62, green: 0.25, blue: 0.86, alpha: 1),
+                            NSColor(red: 0.17, green: 0.20, blue: 0.62, alpha: 1)])!
+            .draw(in: NSRect(origin: .zero, size: size), angle: -60)
+        let rect = NSRect(x: pad, y: pad, width: view.bounds.width, height: view.bounds.height)
+        let card = NSBezierPath(roundedRect: rect, xRadius: 12, yRadius: 12)
+        NSGraphicsContext.saveGraphicsState()
+        let shadow = NSShadow()
+        shadow.shadowColor = .black.withAlphaComponent(0.45); shadow.shadowBlurRadius = 40; shadow.shadowOffset = NSSize(width: 0, height: -16)
+        shadow.set(); NSColor.black.setFill(); card.fill()
+        NSGraphicsContext.restoreGraphicsState()
+        card.addClip()
+        panel.draw(in: rect)
+        NSGraphicsContext.current = nil
+        try! out.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
+        print("Wrote \(path)")
+    }
+
     static func voiceTest(_ speechPath: String, _ outDir: String) {
         let sr = 48000.0
         let file = try! AVAudioFile(forReading: URL(fileURLWithPath: speechPath))
