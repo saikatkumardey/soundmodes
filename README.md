@@ -1,12 +1,23 @@
 # SoundModes
 
-A free, open-source menu-bar app that makes everything your Mac plays sound better. Pick a mode and all system audio goes through it.
+**Hear the dialogue, not the soundtrack.** A free, open-source menu-bar app that brings voices forward in any video, movie or call your Mac plays. When someone talks, the music dips. When they stop, it comes back.
 
-<p align="center"><img src="docs/screenshot.png" width="440" alt="The SoundModes menu with Cinema selected, 3D Surround on, Boost +3, and per-app volume for Music, Safari and zoom.us"></p>
+<p align="center"><img src="docs/screenshot.png" width="440" alt="The SoundModes menu: Voice Focus switched on, a Background slider and Boost"></p>
 
-| Mode | What it does |
+- **Voice Focus.** One switch. Speech gets clearer and moves forward.
+- **Background.** Choose how far music and noise dip while someone is talking: a little softer, barely there, or gone. Music that is already quiet is left alone.
+- **Boost.** Normal, Loud (+6 dB) or Louder (+9 dB). Built-in speakers are limited to Loud, to protect them.
+
+Voice Focus leaves Spotify and Apple Music alone. Songs in a browser are a different story: singing counts as a voice, so the band may dip behind the singer.
+
+Two AI models do the work, both on your Mac. Apple's, built into macOS, spots when someone is talking. With Background set to Removed, [DeepFilterNet 3](https://github.com/Rikorose/DeepFilterNet), included in the app, plays the voice. The sound is delayed by about 76 ms.
+
+## More
+
+Under **More** you'll also find per-app volume, 3D Surround for headphones, a Strength slider, and other sounds:
+
+| Sound | What it does |
 |---|---|
-| Voice / Dialogue | Clearer speech, less rumble, centered voices lifted |
 | Cinema | Full range with a bit of bass and width, dialogue kept on top |
 | Night | Whispers up, explosions down, less bass for the neighbours |
 | Music, Ambient Music | Balanced everyday EQ, wider image, a touch of hall |
@@ -15,15 +26,7 @@ A free, open-source menu-bar app that makes everything your Mac plays sound bett
 | Clarity | More detail without changing the character |
 | Tinnitus / Sensitive | Takes the sharp 2–8 kHz range down, warms the bass, tames sudden peaks |
 
-Every mode is level-matched to Off, so switching changes the sound, not the volume.
-
-Also included:
-
-- **Strength.** Scale any mode from subtle to strong.
-- **Per-app volume.** Turn one app down without touching the rest.
-- **3D Surround** for headphones.
-- **Boost.** Up to +12 dB, capped at +6 dB on built-in speakers to protect them.
-- **Voice Isolation (experimental).** An AI model ([DeepFilterNet](https://github.com/Rikorose/DeepFilterNet)) keeps voices and removes music and noise in real time. It is an optional 12 MB download from the menu.
+Every sound is level-matched to Off, so switching changes the sound, not the volume.
 
 Requires macOS 14.2 or later on Apple silicon.
 
@@ -40,28 +43,20 @@ Run it from Applications, not Downloads, or Launch at Login may not stick.
 
 ## Privacy
 
-Audio is processed on your Mac and never leaves it. The only network request is the optional Voice Isolation download, which comes from this repo's releases and is checked against a pinned SHA-256 before it is loaded.
+Audio is processed on your Mac and never leaves it. SoundModes makes no network requests.
 
 ## Build from source
 
-Needs only the Xcode Command Line Tools.
+Needs the Xcode Command Line Tools. The first build also downloads DeepFilterNet, which needs [Rust](https://rustup.rs).
 
 ```sh
 ./build.sh        # builds SoundModes.app
-./check.sh        # every mode must play within 0.5 dB of Off
+./check.sh        # levels match, and music dips only when someone talks
 ./package.sh      # optional: SoundModes-$VERSION.zip and .dmg
 ```
 
-Voice Isolation needs Rust and a DeepFilterNet checkout next to this folder:
-
-```sh
-git clone https://github.com/Rikorose/DeepFilterNet.git ../DeepFilterNet
-./voicepack.sh --install   # builds VoicePack.zip, pins its hash, installs it locally
-./build.sh
-```
-
-Releases are built by CI. Pushing a tag like `v0.2.0` builds the app and its voice pack together and publishes both.
+Releases are built by CI. Pushing a tag like `v0.2.0` builds the app and publishes it.
 
 ## License
 
-MIT. Voice Isolation uses DeepFilterNet, licensed MIT/Apache-2.0.
+MIT. Includes DeepFilterNet, licensed MIT/Apache-2.0.
