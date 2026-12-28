@@ -4,13 +4,13 @@
 
 <p align="center"><img src="docs/screenshot.png" width="440" alt="The SoundModes menu: Voice Focus switched on, a Background slider and Boost"></p>
 
-- **Voice Focus.** One switch. Speech gets clearer and moves forward.
+- **Voice Focus.** One switch, or ⌃⌥V in any app. Speech gets clearer and moves forward, and the sound fades across instead of cutting out.
 - **Background.** Choose how far music and noise dip while someone is talking: a little softer, barely there, or gone. Music that is already quiet is left alone.
 - **Boost.** Normal, Loud (+6 dB) or Louder (+9 dB). Built-in speakers are limited to Loud, to protect them.
 
 Voice Focus leaves Spotify and Apple Music alone. Songs in a browser are a different story: singing counts as a voice, so the band may dip behind the singer.
 
-Two AI models do the work, both on your Mac. Apple's, built into macOS, spots when someone is talking. With Background set to Removed, [DeepFilterNet 3](https://github.com/Rikorose/DeepFilterNet), included in the app, plays the voice. The sound is delayed by about 76 ms.
+Two AI models do the work, both on your Mac. Apple's, built into macOS, spots when someone is talking. With Background set to Removed, [DPDFNet](https://github.com/ceva-ip/DPDFNet), included in the app, plays the voice. The sound is delayed by about 76 ms.
 
 ## More
 
@@ -47,7 +47,7 @@ Audio is processed on your Mac and never leaves it. SoundModes makes no network 
 
 ## Build from source
 
-Needs the Xcode Command Line Tools. The first build also downloads DeepFilterNet, which needs [Rust](https://rustup.rs).
+Needs the Xcode Command Line Tools. The first build also downloads DPDFNet and ONNX Runtime (about 25 MB).
 
 ```sh
 ./build.sh        # builds SoundModes.app
@@ -59,4 +59,4 @@ Releases are built by CI. Pushing a tag like `v0.2.0` builds the app and publish
 
 ## License
 
-MIT. Includes DeepFilterNet, licensed MIT/Apache-2.0.
+MIT. Includes DPDFNet (Apache-2.0) and ONNX Runtime (MIT).
