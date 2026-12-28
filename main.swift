@@ -156,9 +156,15 @@ final class DeepVoice {
     private let a = samples(hop), out = samples(hop), ring = samples(16384)
     private var n = 0, w = 0, extra: Int
 
+    /// The library uses Apple's matrix unit without checking for it, and crashes on virtual Macs, which don't have one.
+    static let supported: Bool = {
+        var vm: Int32 = 0, size = MemoryLayout<Int32>.size
+        return sysctlbyname("kern.hv_vmm_present", &vm, &size, nil, 0) != 0 || vm == 0
+    }()
+
     /// `delay`: total samples from input to output, at least `latency`.
     init?(delay: Int) {
-        guard let create: @convention(c) (UnsafePointer<CChar>, Float, UnsafePointer<CChar>?) -> OpaquePointer? = DeepVoice.sym("df_create"),
+        guard DeepVoice.supported, let create: @convention(c) (UnsafePointer<CChar>, Float, UnsafePointer<CChar>?) -> OpaquePointer? = DeepVoice.sym("df_create"),
               let length: @convention(c) (OpaquePointer) -> UInt = DeepVoice.sym("df_get_frame_length"),
               let run: Process = DeepVoice.sym("df_process_frame"), let free: @convention(c) (OpaquePointer) -> Void = DeepVoice.sym("df_free"),
               delay >= DeepVoice.latency, delay < 8192,
@@ -964,6 +970,7 @@ func voiceTest(_ speechPath: String, _ outDir: String) -> Bool {
     func dB(_ a: [Float], _ b: [Float]) -> Float { 20 * log10(rms(a) / rms(b)) }
     var allOK = true
     for (k, kind) in ["chords", "drums", "melody", "removed"].enumerated() {   // removed: the chords again, at Background = Removed
+        if kind == "removed", !DeepVoice.supported { print("SKIP  removed: DeepFilterNet can't run on a virtual Mac"); continue }
         var m = (0..<n).map { i -> Float in
             let t = Double(i) / sr, chord = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7]][Int(t / 2) % 3]
             if k == 2 { let p = (t * 3).truncatingRemainder(dividingBy: 1), f = [440, 523.3, 659.3, 587.3, 392, 493.9][Int(t * 3) % 6]
