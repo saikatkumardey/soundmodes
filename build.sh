@@ -1,12 +1,18 @@
 #!/bin/sh
 # Builds SoundModes.app with only the Command Line Tools (no Xcode needed).
+# The first build also makes VoicePack.zip (DeepFilterNet), which needs Rust; see voicepack.sh.
 set -e
 cd "$(dirname "$0")"
 APP=SoundModes.app
+[ -f VoicePack.zip ] || ./voicepack.sh
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/DeepFilterNet" "$APP/Contents/Frameworks"
 cp AppIcon.icns "$APP/Contents/Resources/"
-# Voice isolation is an optional download built separately by voicepack.sh.
+unzip -q VoicePack.zip libdf.dylib -d "$APP/Contents/Frameworks"
+unzip -q VoicePack.zip DeepFilterNet3_onnx.tar.gz -d "$APP/Contents/Resources"
+unzip -q VoicePack.zip 'LICENSE-*' -d "$APP/Contents/Resources/DeepFilterNet"
+strip -x "$APP/Contents/Frameworks/libdf.dylib" 2>/dev/null
+install_name_tool -id @rpath/libdf.dylib "$APP/Contents/Frameworks/libdf.dylib" 2>/dev/null
 swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos14.2 \
   main.swift -o "$APP/Contents/MacOS/SoundModes"
 cat > "$APP/Contents/Info.plist" <<EOF
@@ -24,5 +30,6 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>NSAudioCaptureUsageDescription</key><string>SoundModes processes system audio to apply EQ and effects.</string>
 </dict></plist>
 EOF
+codesign --force -s - "$APP/Contents/Frameworks/libdf.dylib"
 codesign --force -s - "$APP"
 echo "Built $APP"

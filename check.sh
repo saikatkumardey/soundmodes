@@ -3,6 +3,10 @@
 # so switching modes never jumps in loudness. Offline render, no audio hardware needed.
 set -e
 cd "$(dirname "$0")"
+# Voice Focus: music must dip under speech and be left alone otherwise. Speech comes from the built-in Mac voice.
+TMP=$(mktemp -d)
+say -o "$TMP/speech.wav" --data-format=LEF32@48000 "I can finally hear what they are saying in this film, even with the music playing behind them. We have to leave before sunrise. Nobody told you about the letter, did they?"
+./SoundModes.app/Contents/MacOS/SoundModes --voice-test "$TMP/speech.wav" "$TMP"
 OUT=$(./SoundModes.app/Contents/MacOS/SoundModes --measure)
 echo "$OUT"
 echo "$OUT" | awk '
